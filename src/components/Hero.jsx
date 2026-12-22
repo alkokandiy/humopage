@@ -34,7 +34,7 @@ const SLIDES = [
     eyebrow: 'Race week',
     headline: ['FIVE EVENTS.', 'ONE CAR.'],
     body: 'Static scrutiny and design review first \u2014 then skidpad, autocross and the endurance race that decides who goes home fastest.',
-    cta: [{ label: 'Our achievements', href: '#achievements', variant: 'outline' }],
+    cta: [{ label: 'See the car', href: '#car', variant: 'outline' }],
   },
   {
     id: 'sponsors',
@@ -42,7 +42,7 @@ const SLIDES = [
     eyebrow: 'Sponsorship',
     headline: ['BACKED BY', 'THE BEST.'],
     body: 'Partnerships fund the build, the travel and the parts. Join the roster of brands behind a Tashkent-built race car.',
-    cta: [{ label: 'Become a sponsor', href: '#sponsors', variant: 'outline' }],
+    cta: [{ label: 'Become a partner', href: '#partners', variant: 'outline' }],
   },
   {
     id: 'join',

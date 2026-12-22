@@ -4,6 +4,7 @@ import render960 from '../assets/images/humo-01-render-960.png';
 import render960Webp from '../assets/images/humo-01-render-960.webp';
 import render1280 from '../assets/images/humo-01-render-1280.png';
 import render1280Webp from '../assets/images/humo-01-render-1280.webp';
+import CarReveal from './CarReveal';
 import useScrollReveal from '../hooks/useScrollReveal';
 
 const SPECS = [
@@ -31,26 +32,13 @@ export default function CarSection() {
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
           {/* Left: Car Image */}
           <div ref={imageRef} className={`reveal-up ${imageVisible ? 'visible' : ''} relative`}>
-            <div className="holographic-border rounded-lg overflow-hidden bg-ink/50">
-              <picture>
-                <source
-                  srcSet={`${render640Webp} 640w, ${render960Webp} 960w, ${render1280Webp} 1280w`}
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  type="image/webp"
-                />
-                <source
-                  srcSet={`${render640} 640w, ${render960} 960w, ${render1280} 1280w`}
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  type="image/png"
-                />
-                <img
-                  src={render960}
+              <div className="holographic-border rounded-lg overflow-hidden">
+                <CarReveal
+                  src={render1280Webp}
+                  fallback={render1280}
                   alt="HUMO-01 concept render, front three-quarter view, car #44"
-                  className="w-full h-auto object-cover"
-                  loading="lazy"
                 />
-              </picture>
-            </div>
+              </div>
           </div>
 
           {/* Right: Specs & Info */}
