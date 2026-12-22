@@ -211,8 +211,6 @@ export function buildCar() {
     green: new THREE.MeshPhysicalMaterial({ color: 0x2fbf71, roughness: 0.35, clearcoat: 1 }),
     white: new THREE.MeshPhysicalMaterial({ color: 0xf1f1ee, roughness: 0.3, clearcoat: 1 }),
     steel: new THREE.MeshStandardMaterial({ color: 0x30343b, metalness: 0.9, roughness: 0.32 }),
-    visor: new THREE.MeshPhysicalMaterial({ color: 0x050608, metalness: 0.6, roughness: 0.05, clearcoat: 1 }),
-    suit: new THREE.MeshStandardMaterial({ color: 0x1b2433, roughness: 0.8 }),
   };
 
   /* Monocoque and nose. Flat on top through the cockpit so the opening can
@@ -293,33 +291,75 @@ export function buildCar() {
   rim.position.set(-0.17, 0.606, 0);
   car.add(rim);
 
-  const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.22, 6, 16), M.suit);
-  shoulders.rotation.x = Math.PI / 2;
-  shoulders.position.set(-0.36, 0.63, 0);
-  car.add(shoulders);
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.128, 40, 28), M.white);
-  helmet.scale.set(1.08, 1, 0.94);
-  helmet.position.set(-0.3, 0.8, 0);
-  car.add(helmet);
-  const visor = new THREE.Mesh(
-    new THREE.SphereGeometry(0.1305, 40, 16, Math.PI - 0.72, 1.44, 1.2, 0.5),
-    M.visor,
-  );
-  visor.scale.copy(helmet.scale);
-  visor.position.copy(helmet.position);
-  car.add(visor);
-  const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.129, 0.009, 8, 48), M.blue);
-  stripe.scale.copy(helmet.scale);
-  stripe.position.copy(helmet.position);
-  stripe.rotation.y = Math.PI / 2;
-  car.add(stripe);
+  /* The seat, as on the render: a black shell standing up in the cockpit,
+     reclined toward the main hoop, the team's wings in white on the
+     backrest. Its outline -- wide at the shoulders, narrowing into a
+     headrest -- is cut by the texture's alpha, so one curved panel carries
+     both the shape and the mark. */
+  const seatTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 384;
+    const x = c.getContext('2d');
+    x.fillStyle = '#16181c';
+    x.beginPath();
+    x.moveTo(18, 384);
+    x.lineTo(18, 150);
+    x.quadraticCurveTo(18, 112, 56, 104);
+    x.lineTo(70, 102);
+    x.lineTo(70, 40);
+    x.quadraticCurveTo(70, 8, 102, 8);
+    x.lineTo(154, 8);
+    x.quadraticCurveTo(186, 8, 186, 40);
+    x.lineTo(186, 102);
+    x.lineTo(200, 104);
+    x.quadraticCurveTo(238, 112, 238, 150);
+    x.lineTo(238, 384);
+    x.closePath();
+    x.fill();
+    // The wings.
+    x.save();
+    x.translate(128, 168);
+    x.scale(1.3, 1.3);
+    x.translate(-60, -27);
+    x.fillStyle = '#f2f2ef';
+    [
+      'M60 6c-9 0-17 5-22 12 7-4 15-6 22-6s15 2 22 6c-5-7-13-12-22-12Z',
+      'M60 20c-12 0-23 5-31 13 9-5 20-8 31-8s22 3 31 8c-8-8-19-13-31-13Z',
+      'M60 34c-14 0-27 5-37 13 11-5 24-8 37-8s26 3 37 8c-10-8-23-13-37-13Z',
+    ].forEach((d) => x.fill(new Path2D(d)));
+    x.restore();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  })();
+  const seatMat = new THREE.MeshStandardMaterial({
+    map: seatTex, alphaTest: 0.5, roughness: 0.5, metalness: 0.15, side: THREE.DoubleSide,
+  });
+  const SEAT_R = 0.24;
+  // A cylinder segment whose concave face points forward, at the driver.
+  const seatGeo = new THREE.CylinderGeometry(SEAT_R, SEAT_R, 0.72, 32, 1, true, Math.PI * 1.5 - 0.78, 1.56);
+  const seat = new THREE.Mesh(seatGeo, seatMat);
+  const seatPivot = new THREE.Group();
+  seatPivot.position.set(-0.37 + SEAT_R, 0.4, 0);
+  seat.position.y = 0.36;
+  seatPivot.add(seat);
+  seatPivot.rotation.z = 0.14; // reclined toward the hoop
+  car.add(seatPivot);
+  // The seat base, low in the tub.
+  const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.36), M.black);
+  seatBase.position.set(-0.2, 0.38, 0);
+  seatBase.rotation.z = 0.12;
+  car.add(seatBase);
+
   const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 8, 32), M.black);
   wheelS.position.set(0.06, 0.62, 0);
   wheelS.rotation.y = Math.PI / 2;
   wheelS.rotation.x = 0.25;
   car.add(wheelS);
 
-  /* Roll hoops. Main hoop behind the helmet, braced back; front hoop ahead. */
+  /* Roll hoops. Main hoop behind the seat, braced back; front hoop ahead. */
   car.add(
     tube(
       [
