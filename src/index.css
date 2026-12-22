@@ -469,3 +469,66 @@
   }
   .marquee-track { animation: none; }
 }
+
+/* ───────────────────────────────────────────────────────────────────────
+   Motion layer. Added when the site stopped being a static page.
+   ─────────────────────────────────────────────────────────────────── */
+
+/* The hero car sits on a plate whose edges dissolve, so the grid floor
+   baked into the render melts into the page instead of ending at a hard
+   rectangle. Masked both ways because Safari still wants the prefix. */
+.hero-car-plate {
+  /* Two linear masks intersected, not one radial. The render is far wider
+     than it is tall, so a radial that feathers the left and right edges
+     properly has already eaten the car by the time it reaches the top --
+     and one sized to spare the car leaves the grid floor ending on a hard
+     rectangle. A gradient per axis feathers all four edges by the same
+     amount whatever the aspect ratio. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 15%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 15%, #000 84%, transparent 100%);
+  mask-composite: intersect;
+  transform-style: preserve-3d;
+}
+
+/* Elements that a scroll reveal will animate start invisible, so a reveal
+   that fails to run is loudly broken rather than quietly fine. Anything
+   still hidden after load would be a bug worth seeing. */
+[data-reveal] { will-change: transform, opacity; }
+[data-reveal].is-revealed { will-change: auto; }
+
+.btn-ghost {
+  @apply inline-flex items-center justify-center rounded-full border border-white/20
+         px-6 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-white/80
+         transition-all duration-300;
+}
+.btn-ghost:hover {
+  @apply border-aether/60 bg-aether/10 text-white;
+}
+
+/* A rule drawn by scroll rather than placed. */
+.rule-draw {
+  transform-origin: left center;
+}
+
+/* Marquee. Duplicated content plus a half-distance translate, so the loop
+   is seamless at any width without measuring anything. */
+@keyframes marqueeSlide {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeSlide 34s linear infinite;
+}
+.marquee-track:hover { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
+}

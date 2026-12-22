@@ -29,9 +29,11 @@ export default function Partners() {
         </h2>
         <div className="hairline-aether my-6 mx-auto" />
         <p className="max-w-xl text-ink-60 leading-relaxed text-lg">
-          Join Humo Racing as a partner and stand at the forefront of innovation. We
-          offer brands a unique opportunity to align with engineering excellence,
-          international visibility, and a story that resonates across borders.
+            A season costs money: carbon, motors, cells, machining time, tyres, freight,
+            and getting a team and a car to a circuit in Europe. Partners pay for those,
+            and their name goes on the car, the suits and the paddock &mdash; in front of
+            the engineers, universities and sponsors who turn up at a Formula Student
+            event.
         </p>
         <a href="#join" className="btn-gold mt-10">
           GET IN TOUCH

@@ -25,7 +25,7 @@ export default function CarReveal({ src, fallback, alt, className = '' }) {
   const [ready, setReady] = useState(false);
   const [interactive, setInteractive] = useState(true);
   const state = useRef({
-    pointer: null, last: null, openness: 0, raf: 0,
+    pointer: null, last: null, openness: 0, raf: 0, seed: 1.7,
   });
   // Read inside the animation loop. If the effect depended on these, every
   // click would tear the whole thing down and build it again: a new mask
@@ -133,22 +133,15 @@ export default function CarReveal({ src, fallback, alt, className = '' }) {
         const dist = Math.hypot(dx, dy);
         // Moving fast leaves a wider wake, and the path is filled in so a
         // quick flick does not come out as a dotted line.
-        const base = Math.min(W, H) * 0.16;
-        const r = base * (1 + Math.min(1.1, dist / (base * 2)) * 0.5);
-        const steps = Math.max(1, Math.ceil(dist / (r * 0.28)));
+        const base = Math.min(W, H) * 0.15;
+        const speed = Math.min(1.2, dist / (base * 1.6));
+        const r = base * (1 + speed * 0.55);
+        const steps = Math.max(1, Math.ceil(dist / (r * 0.3)));
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
-          const x = q.x + dx * t, y = q.y + dy * t;
-          const wobble = Math.sin((Date.now() / 420) + i) * r * 0.06;
-          const g = mctx.createRadialGradient(x, y, 0, x, y, r + wobble);
-          g.addColorStop(0, 'rgba(255,255,255,0.55)');
-          g.addColorStop(0.45, 'rgba(255,255,255,0.28)');
-          g.addColorStop(1, 'rgba(255,255,255,0)');
-          mctx.fillStyle = g;
-          mctx.beginPath();
-          mctx.arc(x, y, r + wobble, 0, Math.PI * 2);
-          mctx.fill();
+          splat(mctx, q.x + dx * t, q.y + dy * t, r, s.seed + i * 3.77, speed);
         }
+        s.seed += 0.9 + speed * 2.4;
         s.last = p;
       }
 
@@ -215,4 +208,84 @@ export default function CarReveal({ src, fallback, alt, className = '' }) {
       </button>
     </div>
   );
+}
+
+/**
+ * One stamp of the brush: a torn, irregular splash rather than a circle.
+ *
+ * A disc is the giveaway that something is a cursor effect. Paint thrown at
+ * a surface has a lobed body, a few long tendrils where it kept travelling,
+ * and satellite droplets that broke away. All three are here, and all three
+ * are driven off the seed, so no two stamps along a stroke share a shape.
+ *
+ * The outline comes from summing three sines around the circle at
+ * incommensurable frequencies. That gives a closed curve that is smooth
+ * everywhere -- no jagged sampling artefacts -- but never repeats, which
+ * independent random radii per vertex cannot do.
+ */
+function splat(ctx, x, y, r, seed, speed) {
+  const VERTS = 44;
+
+  const edge = (a) =>
+    0.74 +
+    0.2 * Math.sin(a * 3 + seed) +
+    0.11 * Math.sin(a * 5 - seed * 1.7) +
+    0.06 * Math.sin(a * 9 + seed * 0.6);
+
+  // Two or three tendrils: the direction the paint kept going.
+  const spikes = [];
+  const spikeCount = 2 + (Math.floor(seed) % 2);
+  for (let k = 0; k < spikeCount; k += 1) {
+    spikes.push({
+      at: (seed * (1.7 + k)) % (Math.PI * 2),
+      w: 0.17 + ((seed * (0.31 + k)) % 0.2),
+      len: (0.4 + ((seed * (0.53 + k)) % 0.75)) * (0.5 + speed),
+    });
+  }
+
+  const radiusAt = (a) => {
+    let rad = edge(a);
+    for (const sp of spikes) {
+      // Wrapped angular distance, so a spike sitting near 0 is not clipped.
+      const d = Math.abs((((a - sp.at + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI);
+      if (d < sp.w) rad += sp.len * (1 - d / sp.w) ** 2;
+    }
+    return rad * r;
+  };
+
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 1.3);
+  g.addColorStop(0, 'rgba(255,255,255,0.62)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+
+  ctx.beginPath();
+  for (let i = 0; i <= VERTS; i += 1) {
+    const a = (i / VERTS) * Math.PI * 2;
+    const rad = radiusAt(a);
+    const px = x + Math.cos(a) * rad;
+    const py = y + Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Satellite droplets -- more of them the faster the stroke, because speed
+  // is what throws paint off the edge.
+  const drops = 2 + Math.floor(speed * 5);
+  for (let k = 0; k < drops; k += 1) {
+    const a = (seed * (2.3 + k * 1.37)) % (Math.PI * 2);
+    const d = r * (1.05 + ((seed * (0.7 + k)) % 1.25));
+    const dr = r * (0.05 + ((seed * (0.19 + k)) % 0.17));
+    const dx = x + Math.cos(a) * d;
+    const dy = y + Math.sin(a) * d;
+    const dg = ctx.createRadialGradient(dx, dy, 0, dx, dy, dr);
+    dg.addColorStop(0, 'rgba(255,255,255,0.42)');
+    dg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }

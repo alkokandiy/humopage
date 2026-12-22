@@ -37,10 +37,9 @@ export default function About() {
                 dynamic performance.
               </p>
               <p>
-                Beyond pure speed, the competition evaluates innovation, reliability, and
-                the team's ability to present a viable engineering and business
-                proposition. It is the ultimate proving ground for the next generation of
-                automotive engineers.
+                Speed is only part of it. Teams are judged on the engineering behind the
+                car, what it costs to build, and whether they can defend both to a panel of
+                engineers who design real ones for a living.
               </p>
             </div>
             <a href="#car" className="btn-aether mt-8">READ MORE</a>
@@ -56,14 +55,16 @@ export default function About() {
             <div className="hairline-aether my-6" />
             <div className="space-y-4 text-ink-60 leading-relaxed">
               <p>
-                Humo Racing is Tajikistan's first Formula Student team, forged in Dushanbe
-                with a singular mission: to prove that world-class engineering knows no
-                borders.
+                Humo Racing is the official Formula Student team of Turin Polytechnic
+                University in Tashkent, and Uzbekistan&rsquo;s first Formula Student EV team.
+                Nobody in the country had built one before, so there was no blueprint to
+                copy and no senior year to inherit one from.
               </p>
               <p>
-                Our team spans mechanical, electrical, and software disciplines, united by
-                an obsession with performance and a refusal to accept "impossible." We are
-                writing the first chapter of motorsport history for our nation.
+                Ten divisions cover the car end to end &mdash; aerodynamics, chassis,
+                powertrain, electronics, vehicle dynamics, thermal management, unsprung
+                masses and geartrain, digital production, drivers and management. Every
+                part on the car is designed and made by students.
               </p>
             </div>
             <button
