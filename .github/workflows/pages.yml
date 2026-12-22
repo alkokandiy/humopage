@@ -1,0 +1,64 @@
+# Build the site and publish it to GitHub Pages.
+#
+# Pages is free for a public repository and issues the TLS certificate for
+# the custom domain itself, which is the point: humoracing.uz was parked on a
+# shared cPanel host presenting a certificate for cpanel.eskizhelp.uz, so
+# https:// failed outright.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish rather than cancelling it halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Check the build produced something
+        run: |
+          test -f dist/index.html || { echo "no dist/index.html"; exit 1; }
+          test -s dist/index.html || { echo "dist/index.html is empty"; exit 1; }
+          echo "dist holds $(find dist -type f | wc -l) files"
+
+      - name: Carry the custom domain into the artifact
+        # Pages reads CNAME from the published files. Without it the custom
+        # domain setting is dropped on the next deploy.
+        run: cp public/CNAME dist/CNAME
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
