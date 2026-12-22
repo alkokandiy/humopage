@@ -1,6 +1,7 @@
 import Nav from './components/Nav';
 import Hero from './components/Hero';
 import About from './components/About';
+import News from './components/News';
 import CarSection from './components/CarSection';
 import Partners from './components/Partners';
 import Join from './components/Join';
@@ -14,6 +15,7 @@ export default function App() {
         <Hero />
         <About />
         <CarSection />
+      <News />
         <Partners />
         <Join />
       </main>

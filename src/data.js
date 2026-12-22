@@ -1,6 +1,7 @@
 export const NAV_LINKS = [
   { label: 'Our Team', href: '#team' },
   { label: 'Our Car', href: '#car' },
+  { label: 'Updates', href: '#news' },
   { label: 'Partnership', href: '#partners' },
   { label: 'Open Positions', href: '#join' },
 ];
