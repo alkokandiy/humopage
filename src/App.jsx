@@ -4,24 +4,15 @@ import Loader from './components/Loader';
 import HeroCar from './components/HeroCar';
 import Marquee from './components/Marquee';
 import About from './components/About';
-import News from './components/News';
 import CarSection from './components/CarSection';
-import Partners from './components/Partners';
-import Join from './components/Join';
+import News from './components/News';
+import Closing from './components/Closing';
 import Footer from './components/Footer';
 import { useSmoothScroll } from './lib/motion';
 
 const BAND = [
-  'Aerodynamics',
-  'Chassis',
-  'Powertrain',
-  'Electronics',
-  'Vehicle dynamics',
-  'Thermal management',
-  'Unsprung masses & geartrain',
-  'Digital production',
-  'Drivers',
-  'Management',
+  'Aerodynamics', 'Chassis', 'Powertrain', 'Electronics', 'Vehicle dynamics',
+  'Thermal', 'Unsprung masses', 'Digital production', 'Drivers', 'Management',
 ];
 
 export default function App() {
@@ -29,12 +20,8 @@ export default function App() {
   useSmoothScroll();
 
   return (
-    <div className="min-h-screen bg-obsidian-deep">
+    <div className="min-h-screen bg-night">
       <Loader onDone={() => setReady(true)} />
-      {/* The page is built and laid out behind the loader -- only its
-          visibility waits. Mounting it after the loader would start the
-          hero's entrance on an empty screen and cost a layout at the worst
-          possible moment. */}
       <div className={ready ? '' : 'pointer-events-none select-none'}>
         <Nav />
         <main>
@@ -43,8 +30,7 @@ export default function App() {
           <About />
           <CarSection />
           <News />
-          <Partners />
-          <Join />
+          <Closing />
         </main>
         <Footer />
       </div>

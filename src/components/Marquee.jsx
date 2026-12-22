@@ -1,29 +1,23 @@
 /**
- * A band of text that keeps moving. Content is rendered twice and the track
- * travels exactly half its own width, so the loop closes seamlessly at any
- * viewport without measuring anything in JavaScript.
+ * The divisions, moving. Content is rendered twice and the track travels
+ * half its width, so the loop closes at any viewport. Alternate entries are
+ * outlined, so the band has rhythm rather than reading as one long string.
  */
 export default function Marquee({ items, className = '' }) {
   const run = [...items, ...items];
   return (
-    <div
-      className={`relative overflow-hidden border-y border-white/10 bg-white/[0.015] py-5 ${className}`}
-      aria-hidden="true"
-    >
+    <div className={`marquee relative overflow-hidden border-y border-paper-12 py-6 sm:py-8 ${className}`} aria-hidden="true">
       <div className="marquee-track">
         {run.map((item, i) => (
           <span
+            // eslint-disable-next-line react/no-array-index-key
             key={`${item}-${i}`}
-            className="flex shrink-0 items-center gap-6 whitespace-nowrap px-6 font-display text-sm font-medium uppercase tracking-[0.18em] text-white/35"
+            className={`display shrink-0 whitespace-nowrap px-6 text-[9vw] sm:px-10 sm:text-[5.2vw] ${i % 2 ? 'outline-text' : 'text-paper'}`}
           >
             {item}
-            <span className="inline-block h-1 w-1 rounded-full bg-gold/70" />
           </span>
         ))}
       </div>
-      {/* Edges fade so the band reads as continuing past the viewport. */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-obsidian-deep to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-obsidian-deep to-transparent" />
     </div>
   );
 }

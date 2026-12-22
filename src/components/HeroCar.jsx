@@ -1,182 +1,117 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import ContourField from './ContourField';
-import { gsap, prefersReduced, usePointer } from '../lib/motion';
-import render1280 from '../assets/images/humo-01-render-1280.png';
-import render1280Webp from '../assets/images/humo-01-render-1280.webp';
-import render960Webp from '../assets/images/humo-01-render-960.webp';
+import { gsap, prefersReduced } from '../lib/motion';
+import renderPng from '../assets/images/humo-01-render-1280.webp';
+
+// three.js is the heaviest thing on the page, so it arrives in its own chunk
+// while the loader is up.
+const Car3D = lazy(() => import('./Car3D'));
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
 
 /**
- * The opening screen: the car the team designed, sitting in a field that
- * moves, tilting as you move across it.
- *
- * The depth is honest parallax rather than a drop shadow. Four planes --
- * contours, wordmark, car, foreground type -- each answer the pointer by a
- * different amount, which is what the eye reads as distance. The car also
- * takes a small perspective rotation, so its far side compresses as it
- * turns, the way a real object would.
- *
- * All of it is written to the DOM from one rAF loop, never through React
- * state: a pointer-driven transform updates every frame, and sixty renders
- * a second of this tree would cost far more than the effect is worth.
+ * Opening screen. The car is the subject; the name sits behind it the way a
+ * driver's name sits behind a helmet. Copy is kept to what is true: the car
+ * was designed in full and never built, and the programme ran from early
+ * 2026 to October 2026.
  */
 export default function HeroCar() {
-  const pointer = usePointer();
-  const carRef = useRef(null);
-  const markRef = useRef(null);
-  const glowRef = useRef(null);
-  const copyRef = useRef(null);
+  const rootRef = useRef(null);
+  const [webgl] = useState(() => typeof window !== 'undefined' && hasWebGL());
 
   useEffect(() => {
-    if (prefersReduced()) return undefined;
-
-    let raf = 0;
-    const loop = () => {
-      const { x, y } = pointer.current;
-
-      if (carRef.current) {
-        carRef.current.style.transform =
-          `perspective(1400px) translate3d(${x * -34}px, ${y * -18}px, 0) ` +
-          `rotateY(${x * 9}deg) rotateX(${y * -5}deg) scale(1.02)`;
-      }
-      if (markRef.current) {
-        markRef.current.style.transform = `translate3d(${x * 16}px, ${y * 9}px, 0)`;
-      }
-      if (glowRef.current) {
-        glowRef.current.style.transform =
-          `translate3d(${x * -60}px, ${y * -28}px, 0)`;
-      }
-      if (copyRef.current) {
-        copyRef.current.style.transform = `translate3d(${x * -8}px, ${y * -5}px, 0)`;
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [pointer]);
-
-  // Entrance. The car arrives last and from furthest away, so the screen
-  // assembles front-to-back instead of everything fading in together.
-  useEffect(() => {
-    if (prefersReduced()) return undefined;
+    const root = rootRef.current;
+    if (!root || prefersReduced()) return undefined;
     const ctx = gsap.context(() => {
-      gsap
-        .timeline({ delay: 0.15, defaults: { ease: 'power3.out' } })
-        .from('[data-hero-mark]', { scale: 1.14, autoAlpha: 0, duration: 1.4 })
-        .from('[data-hero-car]', { yPercent: 8, scale: 0.94, autoAlpha: 0, duration: 1.3 }, '-=1.1')
-        .from('[data-hero-line]', { yPercent: 120, autoAlpha: 0, duration: 0.95, stagger: 0.07 }, '-=1.0')
-        .from('[data-hero-cta]', { y: 18, autoAlpha: 0, duration: 0.7, stagger: 0.08 }, '-=0.55')
-        .from('[data-hero-stat]', { y: 14, autoAlpha: 0, duration: 0.6, stagger: 0.07 }, '-=0.5');
-    });
+      gsap.from('[data-hero-word]', {
+        yPercent: 110, duration: 1.4, ease: 'power4.out', stagger: 0.08, delay: 0.35,
+      });
+      gsap.from('[data-hero-fade]', {
+        autoAlpha: 0, y: 16, duration: 1, ease: 'power3.out', stagger: 0.08, delay: 1.1,
+      });
+      // The name drifts up and apart as the page scrolls on.
+      gsap.to('[data-hero-name]', {
+        yPercent: -18, letterSpacing: '0.02em', ease: 'none',
+        scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: true },
+      });
+    }, root);
     return () => ctx.revert();
   }, []);
 
   return (
-    <section
-      id="top"
-      className="relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-obsidian-deep pt-24"
-    >
-      <ContourField lines={30} opacity={0.85} />
+    <section ref={rootRef} id="top" className="relative h-[100svh] min-h-[620px] overflow-hidden bg-night">
+      <ContourField className="absolute inset-0" lines={24} opacity={0.32} />
 
-      {/* The light the car sits in. It leads the pointer, so the car always
-          looks lit from where you are rather than from a fixed lamp. */}
-      <div
-        ref={glowRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[70vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full bg-aether/[0.09] blur-[120px]"
-      />
-
-      {/* The wordmark, behind the car. */}
-      <div
-        ref={markRef}
-        data-hero-mark
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-[58%] justify-center"
-      >
-        <span className="select-none whitespace-nowrap font-display text-[20vw] font-bold leading-none tracking-tighter text-white/[0.055]">
-          HUMO
-        </span>
+      {/* The name, behind the car. */}
+      <div className="pointer-events-none absolute inset-x-0 top-[14%] flex justify-center sm:top-[12%]">
+        <h1
+          data-hero-name
+          className="display select-none overflow-hidden whitespace-nowrap text-[27vw] text-paper/[0.07] sm:text-[23vw]"
+        >
+          <span data-hero-word className="inline-block">HUMO</span>
+        </h1>
       </div>
 
-      <div className="relative mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-center gap-6 px-6 lg:grid-cols-12">
-        <div ref={copyRef} className="relative z-20 lg:col-span-5">
-          <div className="overflow-hidden">
-            <p
-              data-hero-line
-              className="font-mono text-[11px] uppercase tracking-[0.32em] text-gold"
-            >
-              Formula Student &middot; Tashkent
-            </p>
-          </div>
+      <div className="absolute inset-0">
+        {webgl ? (
+          <Suspense fallback={null}>
+            <Car3D />
+          </Suspense>
+        ) : (
+          <img
+            src={renderPng}
+            alt="HUMO-01, rendered"
+            className="absolute left-1/2 top-1/2 w-[min(1100px,92vw)] -translate-x-1/2 -translate-y-1/2"
+          />
+        )}
+      </div>
 
-          <h1 className="mt-5 font-display text-[clamp(2.75rem,7vw,5.25rem)] font-bold leading-[0.92] tracking-tight text-white">
-            <span className="block overflow-hidden">
-              <span data-hero-line className="block">DESIGNED.</span>
-            </span>
-            <span className="block overflow-hidden">
-              <span data-hero-line className="block">BUILT.</span>
-            </span>
-            <span className="block overflow-hidden">
-              <span data-hero-line className="block text-aether-light">RACED.</span>
-            </span>
-          </h1>
-
-          <div className="overflow-hidden">
-            <p data-hero-line className="mt-6 max-w-md text-[15px] leading-relaxed text-white/55">
-              A student team from Tashkent designing a formula car from a clean
-              sheet &mdash; every tube, every surface, every line of the control
-              software &mdash; and racing it against the best.
-            </p>
-          </div>
-
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <a data-hero-cta href="#car" className="btn-gold">See the car</a>
-            <a data-hero-cta href="#join" className="btn-ghost">Join the team</a>
+      {/* Copy */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+        <div className="frame pt-28 sm:pt-32">
+          <div className="flex items-center justify-between">
+            <p data-hero-fade className="label">Formula Student · Tashkent · 2026</p>
+            <p data-hero-fade className="label hidden md:block">Move the cursor to steer</p>
           </div>
         </div>
 
-        {/* The car. */}
-        <div className="relative z-10 lg:col-span-7">
-          <div
-            ref={carRef}
-            data-hero-car
-            className="hero-car-plate will-change-transform"
-          >
-            <picture>
-              <source
-                srcSet={`${render960Webp} 960w, ${render1280Webp} 1280w`}
-                sizes="(min-width: 1024px) 58vw, 92vw"
-                type="image/webp"
-              />
-              <img
-                src={render1280}
-                alt="HUMO-01, the team's formula car, in a three-quarter view"
-                className="h-auto w-full select-none"
-                draggable="false"
-                fetchpriority="high"
-              />
-            </picture>
+        <div className="frame pb-8 sm:pb-10">
+          <div className="grid items-end gap-8 lg:grid-cols-[1.1fr_1fr]">
+            <div>
+              <h2 className="display overflow-hidden text-[13vw] leading-[0.86] sm:text-[8.5vw] lg:text-[6.4vw]">
+                <span data-hero-word className="block">HUMO-01</span>
+              </h2>
+              <p data-hero-fade className="mt-5 max-w-md text-[15px] leading-relaxed text-paper-60">
+                Uzbekistan&apos;s first Formula Student electric car, designed in full by a
+                student team at Turin Polytechnic University in Tashkent.
+              </p>
+            </div>
+
+            <dl data-hero-fade className="grid grid-cols-3 gap-6 border-t border-paper-12 pt-4 font-mono text-[11px] uppercase tracking-[0.12em]">
+              <div>
+                <dt className="text-paper-40">Class</dt>
+                <dd className="mt-1.5 text-paper">Electric</dd>
+              </div>
+              <div>
+                <dt className="text-paper-40">Programme</dt>
+                <dd className="mt-1.5 text-paper">2026</dd>
+              </div>
+              <div>
+                <dt className="text-paper-40">Divisions</dt>
+                <dd className="mt-1.5 text-paper">10</dd>
+              </div>
+            </dl>
           </div>
         </div>
       </div>
 
-      {/* Facts, not slogans. */}
-      <div className="relative z-20 mx-auto w-full max-w-7xl px-6 pb-10">
-        <div className="flex flex-wrap items-center gap-x-10 gap-y-4 border-t border-white/10 pt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
-          <span data-hero-stat>
-            <span className="text-white/80">10</span> divisions
-          </span>
-          <span data-hero-stat>
-            <span className="text-white/80">600+</span> universities compete
-          </span>
-          <span data-hero-stat>
-            <span className="text-white/80">2026</span> first season
-          </span>
-          <span data-hero-stat className="ml-auto hidden items-center gap-2 sm:flex">
-            Scroll
-            <span className="inline-block h-6 w-px animate-pulse bg-gold/60" />
-          </span>
-        </div>
-      </div>
     </section>
   );
 }

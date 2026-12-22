@@ -1,135 +1,105 @@
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { DIVISIONS } from '../data';
-import useScrollReveal from '../hooks/useScrollReveal';
+import { gsap, prefersReduced, useReveal } from '../lib/motion';
+import trackRender from '../assets/images/humo-01-track-action-1280.webp';
+
+const STATEMENT =
+  'Humo Racing was the Formula Student team of Turin Polytechnic University in Tashkent, and the first in Uzbekistan to take on the electric class. Ten divisions of students designed a single-seater from nothing in 2026.';
+
+/** Each word brightens as it crosses the middle of the screen. */
+function Statement() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReduced()) return undefined;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        el.querySelectorAll('[data-w]'),
+        { opacity: 0.16 },
+        {
+          opacity: 1,
+          stagger: 0.06,
+          ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top 78%', end: 'bottom 45%', scrub: true },
+        },
+      );
+    }, el);
+    return () => ctx.revert();
+  }, []);
+  return (
+    <p ref={ref} className="max-w-[22ch] text-[8.6vw] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-[5.4vw] lg:max-w-[26ch] lg:text-[3.9vw]" style={{ fontStretch: '110%' }}>
+      {STATEMENT.split(' ').map((w, i) => (
+        // eslint-disable-next-line react/no-array-index-key
+        <span key={i} data-w className="inline-block pr-[0.24em]">{w}</span>
+      ))}
+    </p>
+  );
+}
 
 export default function About() {
-  const [showDivisions, setShowDivisions] = useState(false);
-  const [sectionRef, sectionVisible] = useScrollReveal();
-  const [leftRef, leftVisible] = useScrollReveal();
-  const [rightRef, rightVisible] = useScrollReveal();
+  const photo = useRef(null);
+  const list = useReveal({ y: 18, stagger: 0.05, start: 'top 85%' });
+
+  useEffect(() => {
+    const el = photo.current;
+    if (!el || prefersReduced()) return undefined;
+    const ctx = gsap.context(() => {
+      // The frame opens from a slit as it arrives, and the image drifts
+      // inside it.
+      gsap.fromTo(el, { clipPath: 'inset(18% 8% 18% 8%)' }, {
+        clipPath: 'inset(0% 0% 0% 0%)', ease: 'none',
+        scrollTrigger: { trigger: el, start: 'top 90%', end: 'top 30%', scrub: true },
+      });
+      gsap.fromTo(el.querySelector('img'), { scale: 1.18, yPercent: -6 }, {
+        scale: 1.02, yPercent: 6, ease: 'none',
+        scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true },
+      });
+    }, el);
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <section id="team" className="section-obsidian relative overflow-hidden">
-      <div className="blueprint-grid absolute inset-0" />
-
-      <div className="container-x relative z-10 py-24 lg:py-32">
-        <div ref={sectionRef} className={`reveal-up ${sectionVisible ? 'visible' : ''}`}>
-          <div className="eyebrow-wrap mb-12">
-            <span className="eyebrow text-aether">About Us</span>
-            <span className="animate-tech-trace" />
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start">
-          {/* Left: About Formula Student */}
-          <div ref={leftRef} className={`reveal-up ${leftVisible ? 'visible' : ''} glass-panel p-8 lg:p-12 angle`}>
-            <div className="eyebrow-wrap">
-              <span className="eyebrow text-aether">About</span>
-              <span className="animate-tech-trace" />
-            </div>
-            <h2 className="display-xl mt-4 text-white">ABOUT FORMULA STUDENT</h2>
-            <div className="hairline-gold my-6" />
-            <div className="space-y-4 text-ink-60 leading-relaxed">
-              <p>
-                Formula Student is the world's largest design competition for engineering
-                students. Teams from around the globe design, build, and race small-scale
-                formula-style racing cars, judged on design, cost, business case, and
-                dynamic performance.
-              </p>
-              <p>
-                Speed is only part of it. Teams are judged on the engineering behind the
-                car, what it costs to build, and whether they can defend both to a panel of
-                engineers who design real ones for a living.
-              </p>
-            </div>
-            <a href="#car" className="btn-aether mt-8">READ MORE</a>
-          </div>
-
-          {/* Right: About Us */}
-          <div ref={rightRef} className={`reveal-up ${rightVisible ? 'visible' : ''} glass-panel p-8 lg:p-12 angle`}>
-            <div className="eyebrow-wrap">
-              <span className="eyebrow text-gold">Team</span>
-              <span className="animate-tech-trace" />
-            </div>
-            <h2 className="display-xl mt-4 text-white">ABOUT US</h2>
-            <div className="hairline-aether my-6" />
-            <div className="space-y-4 text-ink-60 leading-relaxed">
-              <p>
-                Humo Racing is the official Formula Student team of Turin Polytechnic
-                University in Tashkent, and Uzbekistan&rsquo;s first Formula Student EV team.
-                Nobody in the country had built one before, so there was no blueprint to
-                copy and no senior year to inherit one from.
-              </p>
-              <p>
-                Ten divisions cover the car end to end &mdash; aerodynamics, chassis,
-                powertrain, electronics, vehicle dynamics, thermal management, unsprung
-                masses and geartrain, digital production, drivers and management. Every
-                part on the car is designed and made by students.
-              </p>
-            </div>
-            <button
-              className="btn-gold mt-8"
-              onClick={() => setShowDivisions(!showDivisions)}
-            >
-              {showDivisions ? 'CLOSE' : 'READ MORE'}
-            </button>
-          </div>
-        </div>
+    <section id="team" className="relative bg-night pb-28 pt-28 sm:pb-36 sm:pt-40">
+      <div className="frame">
+        <p className="label mb-10">01 / The team</p>
+        <Statement />
       </div>
 
-      {/* Divisions Pop-out Overlay */}
-      {showDivisions && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
-          onClick={() => setShowDivisions(false)}
-        >
-          <div className="absolute inset-0 bg-obsidian/80 backdrop-blur-sm" />
-          <div
-            className="glass-panel relative z-10 w-full max-w-5xl max-h-[85vh] overflow-y-auto p-8 lg:p-12"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <div className="eyebrow-wrap">
-                  <span className="eyebrow text-aether">Our Divisions</span>
-                  <span className="animate-tech-trace" />
-                </div>
-                <h3 className="display-xl text-white mt-2">TEAM DIVISIONS</h3>
-              </div>
-              <button
-                className="text-ink-40 hover:text-white transition-colors text-2xl leading-none"
-                onClick={() => setShowDivisions(false)}
-                aria-label="Close"
-              >
-                &times;
-              </button>
-            </div>
-            <div className="hairline-gold mb-8" />
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {DIVISIONS.map((division, i) => (
-                <div
-                  key={i}
-                  className={`reveal-up stagger-${i + 1} glass-panel p-6 hover:border-aether/30 transition-colors`}
-                >
-                  <h4 className="text-aether text-lg font-semibold font-display tracking-wide">
-                    {division.name}
-                  </h4>
-                  <p className="text-ink-60 mt-2 text-sm leading-relaxed">
-                    {division.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-10 text-center">
-              <a href="#team" className="btn-gold">
-                MEET THE TEAM
-              </a>
-            </div>
-          </div>
+      <figure className="frame mt-24 sm:mt-32">
+        <div ref={photo} className="relative aspect-[16/9] overflow-hidden bg-night-2 sm:aspect-[21/9]">
+          <img src={trackRender} alt="HUMO-01 on a wet circuit, rendered" className="h-full w-full object-cover" loading="lazy" />
         </div>
-      )}
+        <figcaption className="label mt-4">HUMO-01 on a wet circuit &mdash; a render. The car was never built.</figcaption>
+      </figure>
+
+      <div className="frame mt-28 sm:mt-36">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <h2 className="display text-[13vw] sm:text-[8vw] lg:text-[5.6vw]">Ten divisions</h2>
+          <p className="max-w-sm pb-2 text-[15px] leading-relaxed text-paper-60">
+            Each owned one part of the car and had its own lead. Every division answered
+            to the same design.
+          </p>
+        </div>
+
+        <ol ref={list} className="mt-14">
+          {DIVISIONS.map((d, i) => (
+            <li
+              key={d.name}
+              data-reveal
+              className="group grid grid-cols-[2.5rem_1fr] gap-x-4 gap-y-1 border-t border-paper-12 py-5 transition-colors duration-300 last:border-b hover:bg-paper-6 sm:grid-cols-[3.5rem_1.1fr_0.8fr_1.4fr] sm:items-baseline sm:px-3"
+            >
+              <span className="font-mono text-xs text-paper-40">{String(i + 1).padStart(2, '0')}</span>
+              <span className="text-xl font-semibold tracking-[-0.01em] sm:text-2xl" style={{ fontStretch: '112%' }}>
+                {d.name}
+              </span>
+              <span className="col-start-2 font-mono text-xs uppercase tracking-[0.1em] text-paper-60 sm:col-start-auto">
+                {d.lead}
+              </span>
+              <span className="col-start-2 text-[15px] text-paper-60 sm:col-start-auto">{d.desc}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

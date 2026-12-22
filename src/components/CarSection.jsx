@@ -1,80 +1,56 @@
-import render640 from '../assets/images/humo-01-render-640.png';
-import render640Webp from '../assets/images/humo-01-render-640.webp';
-import render960 from '../assets/images/humo-01-render-960.png';
-import render960Webp from '../assets/images/humo-01-render-960.webp';
-import render1280 from '../assets/images/humo-01-render-1280.png';
-import render1280Webp from '../assets/images/humo-01-render-1280.webp';
-import CarReveal from './CarReveal';
-import useScrollReveal from '../hooks/useScrollReveal';
+import CarCover from './CarCover';
+import { useReveal } from '../lib/motion';
+import render from '../assets/images/humo-01-render-1280.webp';
 
-const SPECS = [
-  { label: 'POWERTRAIN', value: 'Combustion' },
-  { label: 'CHASSIS', value: 'Tubular Steel' },
-  { label: 'AERO', value: '2-Wing Package' },
-  { label: 'WEIGHT', value: '~230 kg' },
+// Only what is known. The previous sheet listed a combustion powertrain and
+// a tubular steel chassis for a car the team described as electric, and a
+// weight nobody measured.
+const SHEET = [
+  ['Car', 'HUMO-01'],
+  ['Class', 'Formula Student, electric'],
+  ['Team', 'Turin Polytechnic University in Tashkent'],
+  ['Designed', 'Early 2026 – October 2026'],
+  ['Status', 'Designed in CAD; not manufactured'],
 ];
 
 export default function CarSection() {
-  const [sectionRef, sectionVisible] = useScrollReveal();
-  const [imageRef, imageVisible] = useScrollReveal();
-  const [infoRef, infoVisible] = useScrollReveal();
+  const head = useReveal();
+  const body = useReveal({ y: 30 });
 
   return (
-    <section id="car" className="section-obsidian-alt relative overflow-hidden">
-      <div className="container-x relative z-10 py-24 lg:py-32">
-        <div ref={sectionRef} className={`reveal-up ${sectionVisible ? 'visible' : ''} mb-12`}>
-          <div className="eyebrow-wrap">
-            <span className="eyebrow text-gold">The Machine</span>
-            <span className="animate-tech-trace" />
-          </div>
+    <section id="car" className="relative bg-night py-28 sm:py-36">
+      <div className="frame">
+        <div ref={head} className="flex flex-wrap items-end justify-between gap-6">
+          <h2 className="display text-[15vw] sm:text-[10vw] lg:text-[7.5vw]">The car</h2>
+          <p className="label pb-3">02 / HUMO-01</p>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-          {/* Left: Car Image */}
-          <div ref={imageRef} className={`reveal-up ${imageVisible ? 'visible' : ''} relative`}>
-              <div className="holographic-border rounded-lg overflow-hidden">
-                <CarReveal
-                  src={render1280Webp}
-                  fallback={render1280}
-                  alt="HUMO-01 concept render, front three-quarter view, car #44"
-                />
+        <div className="mt-12 sm:mt-16">
+          <CarCover src={render} alt="HUMO-01 under a grey car cover; move across it to lift the fabric" />
+        </div>
+
+        <div ref={body} className="mt-16 grid gap-14 lg:grid-cols-[1fr_1fr] lg:gap-24">
+          <div className="space-y-5 text-[17px] leading-[1.65] text-paper-80">
+            <p>
+              HUMO-01 was designed from a clean sheet to the Formula Student electric-vehicle
+              rules. Each system had a division behind it: the chassis and suspension, the
+              aerodynamic package, cooling for the motors and battery, the electronics, and
+              the production data that would have taken it from screen to workshop.
+            </p>
+            <p className="text-paper-60">
+              The programme closed in October 2026, before manufacturing began. HUMO-01
+              exists as CAD and renders.
+            </p>
+          </div>
+
+          <dl className="self-start">
+            {SHEET.map(([k, v]) => (
+              <div key={k} className="grid grid-cols-[8.5rem_1fr] gap-4 border-t border-paper-12 py-4 last:border-b">
+                <dt className="label pt-0.5">{k}</dt>
+                <dd className="text-[15px] text-paper">{v}</dd>
               </div>
-          </div>
-
-          {/* Right: Specs & Info */}
-          <div ref={infoRef} className={`reveal-up ${infoVisible ? 'visible' : ''}`}>
-            <h2 className="display-2xl mt-4 text-white">HUMO-01</h2>
-            <div className="hairline-gold my-6" />
-
-            {/* HUD Telemetry Gauges */}
-            <div className="grid grid-cols-2 gap-4 mb-8">
-              {SPECS.map((spec, i) => (
-                <div key={i} className={`reveal-up stagger-${i + 1} hud-gauge p-4 rounded-md bg-ink/40 border border-aether/10`}>
-                  <span className="hud-text text-aether text-xs tracking-widest uppercase">
-                    {spec.label}
-                  </span>
-                  <p className="text-glow-aether font-display text-2xl font-bold text-white mt-1">
-                    {spec.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-4 text-ink-60 leading-relaxed">
-              <p>
-                HUMO-01 is a purpose-built formula car engineered from a clean sheet.
-                Every tube in the chassis, every element of the aero package, and every
-                line of the engine map is designed in-house to extract maximum performance
-                within the regulations.
-              </p>
-              <p>
-                From concept to composite, HUMO-01 represents thousands of hours of CAD,
-                CFD, FEA, and hands-on fabrication. It is where theory meets tarmac.
-              </p>
-            </div>
-
-            <a href="#join" className="btn-gold mt-8">JOIN THE TEAM</a>
-          </div>
+            ))}
+          </dl>
         </div>
       </div>
     </section>

@@ -21,9 +21,21 @@ export default function Loader({ onDone }) {
     const MIN = 900;
     const MAX = 4200;
     const started = performance.now();
-    let loaded = document.readyState === 'complete';
-    const onLoad = () => { loaded = true; };
+    // Ready means the page has loaded AND the 3D car has drawn its first
+    // frame, so the loader never lifts onto an empty hero. Without WebGL there
+    // is no car to wait for.
+    let pageLoaded = document.readyState === 'complete';
+    let carReady = (() => {
+      try {
+        const c = document.createElement('canvas');
+        return !(c.getContext('webgl2') || c.getContext('webgl'));
+      } catch { return true; }
+    })();
+    let loaded = pageLoaded && carReady;
+    const onLoad = () => { pageLoaded = true; loaded = pageLoaded && carReady; };
+    const onCar = () => { carReady = true; loaded = pageLoaded && carReady; };
     window.addEventListener('load', onLoad);
+    window.addEventListener('humo:car-ready', onCar);
 
     let raf = 0;
     let shown = 0;
@@ -41,12 +53,13 @@ export default function Loader({ onDone }) {
 
       // Lift away as a panel rather than a fade: a fade reveals a page that
       // was always there, a wipe reads as the page arriving.
-      gsap.to(root, {
-        yPercent: -100,
-        duration: 0.9,
-        ease: 'power4.inOut',
-        onComplete: () => { setGone(true); onDone?.(); },
-      });
+      let done = false;
+      const end = () => { if (done) return; done = true; setGone(true); onDone?.(); };
+      gsap.to(root, { yPercent: -100, duration: 0.9, ease: 'power4.inOut', onComplete: end });
+      // A loader must never be able to trap the page. If animation frames
+      // stall -- a background tab, a throttled embed -- the tween never
+      // finishes, so a plain timer removes the loader regardless.
+      window.setTimeout(end, 1400);
     };
 
     const tick = (now) => {
@@ -71,16 +84,22 @@ export default function Loader({ onDone }) {
       if ((shown > 99.4 && elapsed > MIN) || elapsed > MAX + 800) {
         setCount(100);
         if (barRef.current) barRef.current.style.transform = 'scaleX(1)';
+        window.clearTimeout(failsafe);
         window.setTimeout(finish, 160);
         return;
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
+    // The progress loop runs on animation frames too; if they never come,
+    // finish on a timer.
+    const failsafe = window.setTimeout(() => { cancelAnimationFrame(raf); finish(); }, MAX + 2500);
 
     return () => {
+      window.clearTimeout(failsafe);
       cancelAnimationFrame(raf);
       window.removeEventListener('load', onLoad);
+      window.removeEventListener('humo:car-ready', onCar);
     };
   }, [onDone]);
 
@@ -89,32 +108,29 @@ export default function Loader({ onDone }) {
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-obsidian-deep"
+      className="fixed inset-0 z-[200] flex flex-col justify-between bg-night p-5 sm:p-8 lg:p-12"
       role="status"
       aria-live="polite"
       aria-label="Loading"
     >
-      <div className="flex flex-col items-center gap-10 px-6">
-        <svg viewBox="0 0 120 54" className="h-12 w-auto text-aether" aria-hidden="true">
-          <g fill="currentColor">
-            <path d="M60 6c-9 0-17 5-22 12 7-4 15-6 22-6s15 2 22 6c-5-7-13-12-22-12Z" opacity=".95" />
-            <path d="M60 20c-12 0-23 5-31 13 9-5 20-8 31-8s22 3 31 8c-8-8-19-13-31-13Z" opacity=".65" />
-            <path d="M60 34c-14 0-27 5-37 13 11-5 24-8 37-8s26 3 37 8c-10-8-23-13-37-13Z" opacity=".35" />
-          </g>
+      <div className="flex items-center justify-between">
+        <svg viewBox="0 0 120 54" className="h-6 w-auto text-signal" aria-hidden="true" fill="currentColor">
+          <path d="M60 6c-9 0-17 5-22 12 7-4 15-6 22-6s15 2 22 6c-5-7-13-12-22-12Z" />
+          <path d="M60 20c-12 0-23 5-31 13 9-5 20-8 31-8s22 3 31 8c-8-8-19-13-31-13Z" opacity=".7" />
+          <path d="M60 34c-14 0-27 5-37 13 11-5 24-8 37-8s26 3 37 8c-10-8-23-13-37-13Z" opacity=".4" />
         </svg>
+        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-paper-40">HUMO-01</span>
+      </div>
 
-        <div className="w-56 sm:w-72">
-          <div className="h-px w-full overflow-hidden bg-white/10">
-            <div
-              ref={barRef}
-              className="h-full w-full origin-left bg-gold"
-              style={{ transform: 'scaleX(0)' }}
-            />
-          </div>
-          <div className="mt-4 flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.3em] text-white/40">
-            <span>Humo Racing</span>
-            <span className="tabular-nums text-white/70">{String(count).padStart(3, '0')}</span>
-          </div>
+      <div>
+        <div className="flex items-end justify-between">
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-paper-40">Bringing the car out</span>
+          <span className="display tabular-nums text-[22vw] leading-[0.78] text-paper sm:text-[13vw]">
+            {String(count).padStart(3, '0')}
+          </span>
+        </div>
+        <div className="mt-6 h-px w-full overflow-hidden bg-paper-12">
+          <div ref={barRef} className="h-full w-full origin-left bg-paper" style={{ transform: 'scaleX(0)' }} />
         </div>
       </div>
     </div>
